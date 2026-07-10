@@ -476,6 +476,15 @@
       margin-bottom: 6px;
     }
 
+    .form-row label .optional-tag {
+      color: var(--text-mid);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: .75rem;
+      margin-left: 4px;
+    }
+
     .form-row input,
     .form-row select,
     .form-row textarea {
@@ -677,7 +686,7 @@
           <div class="detail-item">
             <span class="detail-icon">🕐</span>
             <span class="detail-label">Time</span>
-            <span class="detail-value">6:00 PM<br />Doors open 5:30</span>
+            <span class="detail-value">6:15 PM<br />Doors open 6:00</span>
           </div>
           <div class="detail-item">
             <span class="detail-icon">📍</span>
@@ -718,7 +727,7 @@
 
         <div class="rsvp-section">
           <p class="rsvp-note">Kindly Confirm Your Attendance</p>
-          <button class="rsvp-btn" onclick="openModal()">RSVP Now</button>
+          <button class="rsvp-btn" onclick="openModal()">Confirm Now</button>
         </div>
 
       </div>
@@ -739,11 +748,11 @@
 
         <div class="form-row">
           <label for="f-name">Your Full Name</label>
-          <input type="text" id="f-name" placeholder="e.g. James & Emily Carter" />
+          <input type="text" id="f-name" placeholder="e.g. Ahmad Mohsen" />
         </div>
         <div class="form-row">
-          <label for="f-email">Email Address</label>
-          <input type="email" id="f-email" placeholder="your@email.com" />
+          <label for="f-phone">Phone Number <span class="optional-tag">(So Yazeed can send u the location)</span></label>
+          <input type="tel" id="f-phone" placeholder="e.g. 07xxxxxxxx" />
         </div>
         <div class="form-row">
           <label for="f-attend">Attendance</label>
@@ -775,8 +784,9 @@
   </div>
 
   <script>
-    // ── Countdown ──────────────────────────────────────────
-    const eventDate = new Date('2026-07-30T18:00:00');
+    // ── Countdown (Amman, Jordan time — UTC+3, no DST) ─────
+    // Event: July 30, 2026, 6:00 PM Amman time
+    const eventDate = new Date('2026-07-30T18:00:00+03:00');
     function updateCountdown() {
       const diff = eventDate - new Date();
       if (diff <= 0) {
@@ -817,17 +827,17 @@
     // ── Formspree RSVP submission ──────────────────────────
     async function submitRSVP() {
       const name = document.getElementById('f-name').value.trim();
-      const email = document.getElementById('f-email').value.trim();
+      const phone = document.getElementById('f-phone').value.trim();
       const attend = document.getElementById('f-attend').value;
       const msg = document.getElementById('f-msg').value.trim();
 
-      if (!name || !email || !attend) {
-        alert('Please fill in your name, email, and attendance selection.');
+      if (!name || !attend) {
+        alert('Please fill in your name and attendance selection.');
         return;
       }
 
       // ⚠️  Replace YOUR_FORM_ID below with your Formspree form ID
-      const FORMSPREE_ID = 'xlgkyand';
+      const FORMSPREE_ID = 'mqevrdyz';
 
       const btn = document.getElementById('submit-btn');
       const label = document.getElementById('btn-label');
@@ -846,7 +856,7 @@
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({
             name,
-            email,
+            phone: phone || '(not provided)',
             attendance: attend,
             message: msg || '(no message)'
           })
@@ -856,9 +866,21 @@
           document.getElementById('form-content').style.display = 'none';
           document.getElementById('success-msg').style.display = 'block';
         } else {
+          let detail = '';
+          try {
+            const data = await res.json();
+            if (data && data.errors) {
+              detail = data.errors.map(e => e.message).join(', ');
+            }
+          } catch (parseErr) { /* ignore */ }
+          console.error('Formspree error', res.status, detail);
+          errBox.textContent = detail
+            ? `Something went wrong: ${detail}`
+            : `Something went wrong (status ${res.status}). Please try again.`;
           throw new Error('Server error');
         }
       } catch (err) {
+        console.error('RSVP submit failed:', err);
         errBox.style.display = 'block';
         btn.disabled = false;
         label.style.display = 'block';
